@@ -135,6 +135,24 @@ test("compiles composer borders into controlled runtime bridge variables", () =>
   }
 });
 
+test("dialog backdrop values remain available to anchored cards in the same public state", () => {
+  const source = `[data-ds-part="dialog"] { backdrop-filter: blur(8px) saturate(1.2); }
+[data-ds-part="dialog"]:hover { backdrop-filter: none; }
+[data-ds-part="message"] { backdrop-filter: blur(12px); }`;
+  for (const validator of validators) {
+    assert.equal(validator.validateSafeCss(source).declarationCount, 3);
+    const runtime = validator.compileSafeCss(source);
+    const base = runtime.match(/\[data-ds-part="dialog"\] \{([^}]+)\}/)[1];
+    const hover = runtime.match(/\[data-ds-part="dialog"\]:hover \{([^}]+)\}/)[1];
+    const message = runtime.match(/\[data-ds-part="message"\] \{([^}]+)\}/)[1];
+    assert.match(base, /backdrop-filter: blur\(8px\) saturate\(1.2\) !important;/);
+    assert.match(base, /--ds-community-dialog-backdrop-filter: blur\(8px\) saturate\(1.2\) !important;/);
+    assert.match(hover, /--ds-community-dialog-backdrop-filter: none !important;/);
+    assert.doesNotMatch(message, /--ds-community-dialog-backdrop-filter:/);
+  }
+  assertRejected('[data-ds-part="dialog"] { --ds-community-dialog-backdrop-filter: blur(8px); }', 'property/name');
+});
+
 test("does not bridge state-only composer borders without a base value", () => {
   const source = `[data-ds-part="composer"]:hover { border-color: #ffffff; }`;
   for (const validator of validators) {
@@ -162,6 +180,32 @@ test("compiles bounded root and toolbar bridges for visible inherited styling", 
     assert.match(runtime, /font-family: system-ui, sans-serif !important;/);
     assert.match(runtime, /composer-toolbar[^\n]+:where\(button:not/);
     assert.match(runtime, /color: var\(--ds-theme-color-muted\) !important;/);
+  }
+});
+
+test("home hero sizes reach the tagline without widening the author selector contract", () => {
+  for (const validator of validators) {
+    for (const state of ["", ":hover", ":focus-visible"]) {
+      for (const size of [12, 18, 20]) {
+        const selector = `[data-ds-part="home-hero"]${state}`;
+        const source = `${selector} { font-size: ${size}px; color: #f5e7d0; }`;
+        assert.equal(validator.validateSafeCss(source).declarationCount, 2);
+        const compiled = validator.compileSafeCss(source);
+        assert.ok(compiled.includes(`${selector}::after {\n    font-size: ${size}px !important;\n  }`));
+        assert.ok(compiled.includes("color: #f5e7d0 !important;"));
+      }
+    }
+    assert.doesNotMatch(validator.compileSafeCss(
+      '[data-ds-part="home-hero"] { color: #f5e7d0; }',
+    ), /::after/, "Color-only themes keep the responsive default size");
+    assert.doesNotMatch(validator.compileSafeCss(
+      '[data-ds-part="sidebar"] { font-size: 18px; }',
+    ), /::after/, "Other parts do not acquire generated text styling");
+  }
+  assertRejected('[data-ds-part="home-hero"]::after { font-size: 18px; }', "selector/unsupported");
+  assertRejected('[data-ds-part="home-hero"] { --tagline-size: 18px; }', "property/name");
+  for (const size of [11, 21]) {
+    assertRejected(`[data-ds-part="home-hero"] { font-size: ${size}px; }`, "value/unsupported");
   }
 });
 

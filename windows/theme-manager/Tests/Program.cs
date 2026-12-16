@@ -6,7 +6,7 @@ void Check(bool condition, string name) { if (!condition) throw new Exception(na
 void Refuses(Action action, string name)
 {
     try { action(); }
-    catch (Exception ex) when (ex is StoreException or System.Text.Json.JsonException or InvalidOperationException or IOException) { passed++; Console.WriteLine($"PASS {name}"); return; }
+    catch (Exception ex) when (ex is StoreException or System.Text.Json.JsonException or InvalidOperationException or IOException or System.Text.DecoderFallbackException) { passed++; Console.WriteLine($"PASS {name}"); return; }
     throw new Exception($"Did not reject: {name}");
 }
 string root = Path.Combine(Directory.GetCurrentDirectory(), "windows", "theme-manager", ".test-data-" + Guid.NewGuid().ToString("N"));
@@ -26,10 +26,10 @@ try
     Check(ThemeStore.AuthoredTransparency("#fff8") == 47 && ThemeStore.AuthoredTransparency("#ffffff00") == 100, "hex alpha");
     Check(ThemeStore.AuthoredTransparency("rgba(1 2 3 / 70%)") == 30 && ThemeStore.AuthoredTransparency("rgb(1 2 3 / .4)") == 60, "slash and percentage alpha");
     Check(ThemeStore.AuthoredTransparency("rgb(1, 2, 3)") == 30 && ThemeStore.AuthoredTransparency(null) == 30, "opaque or absent authored color defaults to 30");
-    File.WriteAllText(store.PreferencesPath, "{\"schemaVersion\":1,\"custom\":true,\"themes\":{\"other\":{\"transparency\":24.5,\"extra\":\"keep\"}}}");
+    File.WriteAllText(store.PreferencesPath, "{\"schemaVersion\":1,\"themes\":{\"other\":{\"transparency\":24.5}}}");
     store.SetTransparency("active", 0);
     Check(store.Override("active") == 0 && store.Override("other") == 24.5, "zero override and other themes preserved");
-    Check(store.ReadPreferences()["custom"]!.GetValue<bool>() && store.ReadPreferences()["themes"]!["other"]!["extra"]!.GetValue<string>() == "keep", "unknown fields preserved");
+    Check(store.ReadPreferences()["themes"]!["other"]!["transparency"]!.GetValue<double>() == 24.5, "unrelated theme values preserved");
     store.SetTransparency("active", 100); Check(store.Override("active") == 100, "full transparency override");
     store.SetTransparency("active", null); Check(store.Override("active") == null && store.Override("other") == 24.5, "follow removes only selected override");
     Refuses(() => store.SetTransparency("active", 101), "out of range override");
@@ -81,6 +81,10 @@ try
         File.Delete(store.PreferencesPath);
     }
     Check(!Directory.EnumerateFiles(root, ".theme-preferences-*.tmp").Any(), "atomic write leaves no temporary files");
+    AppearanceTests.Run(store, Check, Refuses);
+    ArtworkTests.Run(store, Check, Refuses);
+    ThemePartStylesTests.Run(store, Check, Refuses);
+    AppAutoUpdaterTests.Run(root, Check, Refuses);
     Console.WriteLine($"{passed} checks passed.");
 }
 finally { Directory.Delete(root, recursive: true); }

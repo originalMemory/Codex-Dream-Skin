@@ -115,8 +115,10 @@ own `custom-*` themes from “换一张图” and the currently active theme cop
 never touched. Existing locally saved reference themes are not deleted by an
 upgrade, but they are not copied into newly downloaded public packages.
 
-The menu-bar app also provides **自动换图**. It cycles supported files in
-`~/Library/Application Support/CodexDreamSkinStudio/images/` by filename,
+Open **Settings → Wallpaper Rotation** in the theme workspace or use the menu-bar
+controls. Both share the same settings. Add at least two supported images to
+`~/Library/Application Support/CodexDreamSkinStudio/images/`. Rotation runs
+in filename order,
 defaults to 60 seconds, and allows a custom interval of at least 10 seconds.
 Pausing or restoring the skin stops rotation.
 

@@ -6,16 +6,18 @@ PACKAGE_ROOT="$ROOT/menubar-app"
 VERSION="$(/usr/bin/tr -d '[:space:]' < "$ROOT/VERSION")"
 OUTPUT_APP="$ROOT/release/Codex Dream Skin.app"
 SKIP_TESTS="false"
+DEVELOPMENT="false"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --skip-tests) SKIP_TESTS="true"; shift ;;
+    --development) DEVELOPMENT="true"; shift ;;
     --output) OUTPUT_APP="${2:-}"; shift 2 ;;
     *) printf 'Unknown app build argument: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
 
-printf '%s' "$VERSION" | /usr/bin/grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+printf '%s' "$VERSION" | /usr/bin/grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?$' \
   || { printf 'Invalid VERSION: %s\n' "$VERSION" >&2; exit 1; }
 [ -n "$OUTPUT_APP" ] || { printf 'Output app path cannot be empty.\n' >&2; exit 1; }
 case "$(/usr/bin/basename "$OUTPUT_APP")" in
@@ -83,6 +85,14 @@ fi
 
 /usr/bin/sed "s/__VERSION__/$VERSION/g" \
   "$PACKAGE_ROOT/Resources/Info.plist.template" > "$CONTENTS/Info.plist"
+if [ "$DEVELOPMENT" = "true" ]; then
+  /usr/bin/plutil -insert DreamSkinDevelopmentBuild -bool true "$CONTENTS/Info.plist"
+  /usr/bin/plutil -replace CFBundleIdentifier -string cc.dreamskin.development "$CONTENTS/Info.plist"
+  /usr/bin/plutil -replace CFBundleName -string "Dream Skin Dev" "$CONTENTS/Info.plist"
+  /usr/bin/plutil -replace CFBundleDisplayName -string "Dream Skin Dev" "$CONTENTS/Info.plist"
+  # Keep the installed release as the community URL handler.
+  /usr/bin/plutil -remove CFBundleURLTypes "$CONTENTS/Info.plist"
+fi
 /usr/bin/plutil -lint "$CONTENTS/Info.plist" >/dev/null
 
 RUNTIME_SCRIPTS=(
@@ -93,6 +103,7 @@ RUNTIME_SCRIPTS=(
   common-macos.sh
   customize-theme-macos.sh
   doctor-macos.sh
+  edit-appearance-macos.sh
   extract-theme-zip-macos.sh
   image-metadata.mjs
   import-theme-zip-macos.sh
@@ -125,6 +136,9 @@ for name in "${RUNTIME_SCRIPTS[@]}"; do
 done
 [ -d "$ROOT/assets" ] || { printf 'Engine directory missing: assets\n' >&2; exit 1; }
 /usr/bin/rsync -a "$ROOT/assets/" "$ENGINE/assets/"
+for asset in theme-preferences.mjs appearance-presets.json; do
+  [ -s "$ENGINE/assets/$asset" ] || { printf 'Engine asset missing: %s\n' "$asset" >&2; exit 1; }
+done
 PUBLIC_PRESET="preset-gothic-void-crusade"
 PUBLIC_PRESET_SHA256="b76a7cbe2ff9d923846e931984d243a7ba1f25de8d190b5c6412c809c41aee42"
 PUBLIC_PRESET_THEME_SHA256="8316c6ad29e3b84806358ab4a730c7e063b261e379179b9608cf751c282d66a7"

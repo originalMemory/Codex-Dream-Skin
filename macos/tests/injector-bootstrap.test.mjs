@@ -24,6 +24,7 @@ const rotateSource = await fs.readFile(
   path.resolve(here, "../scripts/rotate-images-macos.sh"),
   "utf8",
 );
+const readinessSource = await fs.readFile(path.resolve(here, "../assets/renderer-readiness.mjs"), "utf8");
 const shellSelector = 'main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"])';
 
 function createFixture() {
@@ -213,7 +214,7 @@ assert.match(
 );
 assert.match(
   source,
-  /const refreshPayload = async \(\) => \{\s+await pruneInvalidSessions\(\);/,
+  /const refreshPayload = async \([^)]*\) => \{\s+await pruneInvalidSessions\(\);/,
   "Watcher must revalidate retained targets before transferring a new image.",
 );
 
@@ -313,11 +314,12 @@ assert.match(
   "The watcher must not run the full payload twice after a successful early install.",
 );
 assert.match(
-  source,
+  readinessSource,
   /const suggestionLabelColorsMatch = visibleSuggestionLabels\.every\(/,
   "Live verification must reject visible home suggestion labels that diverge from the themed card color.",
 );
-assert.match(source, /visibleSuggestionLabels\.length >= result\.visibleCardCount/);
-assert.match(source, /result\.suggestionLabelColorsMatch/);
+assert.match(source, /assessRendererReadiness\(result, nativeWindow, expected\)/);
+assert.match(readinessSource, /visibleSuggestionLabels\.length >= renderer\.visibleCardCount/);
+assert.match(readinessSource, /renderer\.suggestionLabelColorsMatch/);
 
 console.log("PASS: early injection is L0-ready, generation-safe, and removed on shutdown.");

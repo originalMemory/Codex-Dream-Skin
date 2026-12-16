@@ -24,6 +24,13 @@ const scriptRunner = readFileSync(
 const buildScript = readFileSync(join(root, "scripts", "build-menubar-app.sh"), "utf8");
 
 test("native rotation retains its menu, timer and packaged script after upstream merges", () => {
+  const settings = readFileSync(join(root, "menubar-app", "Sources", "CodexDreamSkinMenuBar", "SidebarExtraViews.swift"), "utf8");
+  assert.match(settings, /rotationCheck\.state = state\.rotationEnabled/);
+  assert.match(settings, /buttonActions\[rotationCheck\] = \.toggleRotation/);
+  assert.match(settings, /buttonActions\[edit\] = \.editRotationInterval/);
+  assert.match(appDelegate, /case \.toggleRotation:\s*if rotationEnabled \{ stopRotation\(\) \} else \{ startRotation\(\) \}/);
+  assert.match(appDelegate, /case \.editRotationInterval: promptRotationInterval\(\)/);
+  assert.match(appDelegate, /guard !rotationTickRunning,[^{}]*hasUnsavedAppearanceDraft != true/);
   assert.match(appDelegate, /addRotationMenu\(enabled: enabled, to: submenu\)/);
   assert.match(appDelegate, /refreshStatusFromTimer\(\)\s*\{\s*refreshStatus\(\)\s*tickRotation\(\)/);
   assert.match(appDelegate, /arguments: \["tick"\]/);

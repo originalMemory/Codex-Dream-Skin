@@ -19,7 +19,6 @@ const [startSource, commonSource] = await Promise.all([
   fs.readFile(startPath, "utf8"),
   fs.readFile(commonPath, "utf8"),
 ]);
-const injectorSource = await fs.readFile(path.join(macosRoot, "scripts", "injector.mjs"), "utf8");
 
 const exactPayload = {
   skinVersion: "test-version",
@@ -61,8 +60,8 @@ assert.equal(assessRendererVerification(baseRenderer, readyNativeWindow, exactPa
 // home-icon. In that interval homeRoute is already a real [role=main], so
 // verification must use it when the stricter home-route selector is late.
 assert.match(
-  injectorSource,
-  /const home = firstVisible\(\$\{selectorLiteral\("home-route"\)\}\) \?\? homeRoute;/,
+  await fs.readFile(path.join(macosRoot, "assets", "renderer-readiness.mjs"), "utf8"),
+  /const home = firstVisible\(selectors\["home-route"\]\) \?\?\s*firstVisible\(selectors\["work-home-route"\]\) \?\? homeRoute;/,
   "Home verification must fall back to the already-resolved semantic home route (#306).",
 );
 assert.equal(
@@ -71,6 +70,8 @@ assert.equal(
     scope: { level: "L1", baseState: "home", missingL1: [] },
     homeRoute: true,
     homePresent: true,
+    homeSurface: { visible: true },
+    composer: { visible: true, withinViewport: true },
     hero: { visible: true, width: 800, height: 520 },
   }, readyNativeWindow, exactPayload).pass,
   true,
@@ -301,6 +302,7 @@ NODE="$NODE_MOCK"
 fail() { /usr/bin/printf '%s\\n' "$*" >&2; exit 1; }
 ensure_state_root() { /bin/mkdir -p "$STATE_ROOT" "$THEME_DIR"; }
 new_operation_token() { /usr/bin/printf '123:1234567890123:1\\n'; }
+operation_token_is_valid() { [[ "$1" =~ ^[0-9]{1,12}:[0-9]{13}:[0-9]{1,8}$ ]]; }
 write_operation_state() { return 0; }
 finish_client_operation() { return 0; }
 discover_codex_app() { return 0; }

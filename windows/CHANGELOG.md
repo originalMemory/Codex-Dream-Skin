@@ -1,5 +1,60 @@
 # Windows Changelog
 
+## 1.6.0-beta.2 (Pre-release)
+
+- Windows 无运行时行为变更，仅同步版本号以配合 macOS 预发布版本号解析热修复；完整说明见 [v1.6.0-beta.2 发布说明](../docs/releases/v1.6.0-beta.2.md)。
+
+## 1.6.0-beta.1 (Pre-release)
+
+- Windows 原生主题管理器升级为 Fluent 风格侧栏主题工作台，对齐 macOS 的壁纸卡片、快速预览、浅/暗色主题切换、ZIP 导入与主题管理体验。
+- 新增内嵌 19 部件 Safe CSS 外观编辑器，支持三态样式调节、纯内存实时预览、未保存草稿保护、SHA-256 冲突校验与原生 Codex 窗口点选拾取 / 点击高亮。
+- 新增内置使用指南、内嵌设置页与校验型后台自动更新（GitHub Releases HTTPS 白名单 + `SHA256SUMS.txt` 校验 + 租约锁定启动安装器）。
+- 完整预发布说明与演示视频见 [v1.6.0-beta.1 发布说明](../docs/releases/v1.6.0-beta.1.md)。
+
+## 1.5.26
+
+- 修复选中文字操作条和注释输入卡片透出后方正文的问题，保留原生选区与输入（[#493](https://github.com/Fei-Away/Codex-Dream-Skin/pull/493)，感谢 @X-Immortal 的 #465）。
+- 新增原生“外观…”编辑器，支持侧栏、会话、输入框及焦点状态的区域透明度、七套玻璃预设、小数输入、实时预览与按主题保存的命名方案；打开时保留原设置，取消撤销本次预览（[#483](https://github.com/Fei-Away/Codex-Dream-Skin/pull/483)，感谢 @pretendhigh 在 #434、#474 中的贡献）。
+- 诊断 DOM 采集仅保留登记的结构信息，写入前移除任意属性、ID、类名哈希、私人路由及错误内容（[#492](https://github.com/Fei-Away/Codex-Dream-Skin/pull/492)）。
+- 修复设置区域菜单模糊后会话预览卡片再次偏到窗口左上角的问题；保留原生定位、卡片模糊和主题透明度（[#469](https://github.com/Fei-Away/Codex-Dream-Skin/issues/469)）。
+- 在解析本地 CDP 发现响应前限制读取大小、目标数量和字段长度，拒绝损坏或重定向响应，保留现有身份验证（[#280](https://github.com/Fei-Away/Codex-Dream-Skin/issues/280)，JavaScript 注入器部分）。
+- macOS 与 Windows 的渲染就绪判断改用同一共享实现，并以相同场景保护已有平台差异；本次不调整启动、重试或窗口可见性策略（[#277](https://github.com/Fei-Away/Codex-Dream-Skin/issues/277)，第一阶段）。
+- 修复附件移除按钮被主题覆盖原生实色配色、悬停时对比度下降的问题，保留原生焦点与点击行为（[#468](https://github.com/Fei-Away/Codex-Dream-Skin/pull/468)，感谢 @X-Immortal）。
+- 限制最终回复中的图片宽块，避免宽图超出主题消息卡片；保留小图尺寸和表格横向滚动（[#463](https://github.com/Fei-Away/Codex-Dream-Skin/pull/463)，感谢 @X-Immortal）。
+- 修复执行摘要的旧文字无法淡出和侧栏会话标题重复选中边框的问题，保留原生过渡与整行选中状态（[#466](https://github.com/Fei-Away/Codex-Dream-Skin/pull/466)、[#467](https://github.com/Fei-Away/Codex-Dream-Skin/pull/467)，感谢 @X-Immortal）。
+- 修复纯注释消息被社区主题画成横跨对话区的空气泡；保留注释按钮、正文气泡和旧版消息样式（[#461](https://github.com/Fei-Away/Codex-Dream-Skin/pull/461)，感谢 @X-Immortal）。
+- 双端共享修复通过 [#487](https://github.com/Fei-Away/Codex-Dream-Skin/pull/487) 集成。完整说明见 [v1.5.26 发布说明](../docs/releases/v1.5.26.md)。
+
+## 1.5.25
+
+- 后续 GitHub Release 默认展示完整英文说明，顶部保留对应版本的中文入口，下载与安装信息英文在前。
+- Windows 无运行时行为变更，仅同步版本号；本版 TOML 多行字符串修复仅适用于 macOS。完整说明见 [v1.5.25 发布说明](../docs/releases/v1.5.25.md)。
+
+## 1.5.24
+
+- 修复托盘清理仅凭脚本路径子串误认其他 PowerShell 进程的问题；现在核对生成的启动前缀及完整首个 `-File` 目标，保留严格停止失败和互斥检查（[#479](https://github.com/Fei-Away/Codex-Dream-Skin/pull/479)；感谢 @TokinoChanshi 在 [#148](https://github.com/Fei-Away/Codex-Dream-Skin/pull/148) 中提出身份识别问题）。
+- 同步锚定预览卡片的局部滤镜修复，保留社区主题样式（[#469](https://github.com/Fei-Away/Codex-Dream-Skin/issues/469)、[#480](https://github.com/Fei-Away/Codex-Dream-Skin/pull/480)）。完整说明见 [v1.5.24 发布说明](../docs/releases/v1.5.24.md)。
+
+## 1.5.23
+
+- 修复 PowerShell 7 读取状态文件时自动转换时间类型，导致重新应用或恢复时误拒绝正确注入进程的问题；保留精确启动时间校验（[#447](https://github.com/Fei-Away/Codex-Dream-Skin/pull/447)、[#477](https://github.com/Fei-Away/Codex-Dream-Skin/pull/477)，感谢 @K-ON99）。Windows PowerShell 5.1 默认入口不变。完整说明见 [v1.5.23 发布说明](../docs/releases/v1.5.23.md)。
+
+## 1.5.22
+
+- 适配当前 Codex 标题栏，修复皮肤短暂显示后因“显示校验失败”恢复原外观的问题（#453、#473）。
+- 同步 Work 首页、输入框、对话样式及连续壁纸修复，保留原生控件和主题透明度。Windows 官方 Store 26.1201.5006.0 已实测启动、ZIP 导入、手动切换、透明度、社区一键换肤、真实对话及完整恢复后重新应用。完整说明见 [v1.5.22 发布说明](../docs/releases/v1.5.22.md)。
+
+## 1.5.21
+
+- 修复启用 `NODE_USE_ENV_PROXY` 时，Node 的无害 stderr 警告被 Windows PowerShell 5.1 升级为终止错误、导致安装或主题操作失败的问题；图片、Safe CSS、主题 ZIP 和 payload 校验统一通过原生命令封装执行。
+- 将启动和主题包验证的 JSON 输出与 stderr 分开处理，保留真实失败退出码和诊断信息；不修改用户代理设置，也不全局关闭 Node 警告。
+
+## 1.5.20
+
+- 修复首页副文案不跟随 `home-hero` 的 Safe CSS 字号和颜色的问题（[#427](https://github.com/Fei-Away/Codex-Dream-Skin/issues/427)）：支持 12–20px 合法字号，保留 76% 不透明度；未指定字号时仍为桌面 13px、窄窗口 11px。
+- 安装、启动和恢复遵循已有的 `CODEX_HOME`，未设置或为空时使用默认 `.codex`；无效路径明确报错。配置备份绑定来源目录，拒绝跨目录恢复；切换前需先在原目录完成恢复（[#428](https://github.com/Fei-Away/Codex-Dream-Skin/issues/428)、[#431](https://github.com/Fei-Away/Codex-Dream-Skin/pull/431)）。
+- 自定义目录要求安装器、托盘与官方 Codex 获得同一个已有的 `CODEX_HOME`；终端变量可能无法传给 Store 激活的应用，需确认用户级设置对新进程生效。新目录可能要求登录或首次设置。换肤仍备份并调整外观配置，不自动改写 API Key、Base URL 或模型供应商设置。完整说明见 [v1.5.20 发布说明](../docs/releases/v1.5.20.md)。
+
 ## 1.5.19
 
 - 修复 Windows 26.930 首页输入框裁切、顶栏重复底色和停靠侧栏内侧圆角漏底；保留作者主题色及透明度，适配仅生成到 Windows 资产。

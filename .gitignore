@@ -11,13 +11,16 @@ release/
 # canonical renderer sources that generate both platform assets.
 runtime/*
 !runtime/
+!runtime/cdp-json.mjs
 !runtime/dream-skin.css
 !runtime/image-metadata.mjs
 !runtime/renderer-inject.js
+!runtime/renderer-readiness.mjs
 !runtime/safe-css-policy.json
 !runtime/safe-css-validator.mjs
 !runtime/theme-package-validator.mjs
 !runtime/theme-preferences.mjs
+!runtime/appearance-presets.json
 !runtime/validate-safe-css-file.mjs
 
 # local agent context
