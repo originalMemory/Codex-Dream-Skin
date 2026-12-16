@@ -204,7 +204,7 @@ test("normal L1 renderer requires and records the exact target window binding", 
   ]);
 });
 
-test("visible settings is the only L0 structure exception", async () => {
+test("L0 structure exceptions still require visible route anchors", async () => {
   const settings = await verify({
     dom: makeDomFixture({
       scope: { level: "L0", baseState: "settings" },
@@ -311,6 +311,42 @@ test("visible settings is the only L0 structure exception", async () => {
   assert.equal(falseHome.result.homePresent, false);
   assert.equal(falseHome.result.pass, false,
     "A renderer that claims Home must expose a real Home identity signal.");
+});
+
+test("a visible thread with an overlay verifies when only the header is missing", async () => {
+  const scope = { state: "overlay", baseState: "thread", overlay: true,
+    level: "L0", missingL1: ["header-tint"] };
+  const bindingError = Object.assign(new Error("Browser window not found"), { cdpCode: -32000 });
+  for (const [label, overrides, expected] of [
+    ["reported session", {}, true],
+    ["missing shell", { shell: null }, false],
+    ["missing sidebar", { sidebar: null }, false],
+    ["missing composer", { composer: null }, false],
+    ["missing another anchor", { scope: { ...scope, missingL1: ["header-tint", "left-panel"] } }, false],
+    ["hidden document", { visibilityState: "hidden", hidden: true }, false],
+  ]) {
+    const { result } = await verify({ bindingError, dom: makeDomFixture({ scope, ...overrides }) });
+    assert.equal(result.pass, expected, label);
+  }
+});
+
+test("a visible Home with an overlay verifies without the decorative header", async () => {
+  const scope = {
+    state: "overlay", baseState: "home", overlay: true,
+    level: "L0", missingL1: ["header-tint"],
+  };
+  const home = makeHome();
+  const bindingError = Object.assign(new Error("Browser window not found"), { cdpCode: -32000 });
+  for (const [label, overrides, expected] of [
+    ["reported Home session", {}, true],
+    ["missing Home surface", { home: null }, false],
+    ["missing sidebar", { sidebar: null }, false],
+    ["clipped Home composer", { composer: makeElement({ rect: makeRect(800, 98, 0, 750) }) }, false],
+    ["missing another anchor", { scope: { ...scope, missingL1: ["header-tint", "home-icon"] } }, false],
+  ]) {
+    const { result } = await verify({ bindingError, dom: makeDomFixture({ scope, home, ...overrides }) });
+    assert.equal(result.pass, expected, label);
+  }
 });
 
 test("home verification does not require a fixed suggestion-card count", async () => {

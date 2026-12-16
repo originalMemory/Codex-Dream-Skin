@@ -1340,10 +1340,15 @@ export async function verifySession(
     const collapsedSidebarPass = result.scope?.level === 'L0' &&
       result.scope?.missingL1?.length === 1 && result.scope.missingL1[0] === 'left-panel' &&
       Boolean(result.shell?.visible) && genericStructurePass;
+    // Home and thread can render without the decorative header. Home still needs homePass below.
+    const shellWithoutHeaderPass = result.scope?.level === 'L0' &&
+      ['home', 'thread'].includes(result.scope.baseState) && result.scope.missingL1?.length === 1 &&
+      result.scope.missingL1[0] === 'header-tint' &&
+      Boolean(result.shell?.visible && result.sidebar?.visible && result.composer?.visible);
     const l0StructurePass = result.scope?.level === 'L0' &&
       result.scope?.baseState === 'settings' && Boolean(result.settingsAnchor?.visible);
-    const structurePass = l0StructurePass || collapsedSidebarPass || (l1ScopePass &&
-      (Boolean(result.shell?.visible && result.sidebar?.visible) || genericStructurePass));
+    const structurePass = l0StructurePass || collapsedSidebarPass || shellWithoutHeaderPass ||
+      (l1ScopePass && (Boolean(result.shell?.visible && result.sidebar?.visible) || genericStructurePass));
     const documentPass = result.documentVisibility === 'visible' && !result.documentHidden;
     const viewportPass = result.viewport.width >= ${MIN_RENDERER_VIEWPORT_WIDTH} &&
       result.viewport.height >= ${MIN_RENDERER_VIEWPORT_HEIGHT};
