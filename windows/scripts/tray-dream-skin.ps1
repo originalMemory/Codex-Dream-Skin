@@ -532,7 +532,7 @@ try {
   }
   $notify.add_DoubleClick({
     try {
-      Start-DreamSkinThemeManager
+      Start-DreamSkinVerifiedTrayApply
     } catch {
       Show-DreamSkinTrayError -Message $_.Exception.Message
     }

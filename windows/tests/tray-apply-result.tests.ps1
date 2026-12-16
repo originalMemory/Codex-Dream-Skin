@@ -7,6 +7,10 @@ $tokens = $null
 $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($trayPath, [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw $errors[0] }
+if ($ast.Extent.Text -notmatch '\$notify\.add_DoubleClick\(\{\s*try\s*\{\s*Start-DreamSkinVerifiedTrayApply\s*\}' -or
+    $ast.Extent.Text -notmatch '-Text \$workspaceTitle -Action \{ Start-DreamSkinThemeManager \}') {
+  throw 'Tray double-click must apply the skin and the context menu must open the workspace.'
+}
 foreach ($name in @('Set-DreamSkinTrayApplyStatus', 'Complete-DreamSkinTrayApply', 'Start-DreamSkinVerifiedTrayApply')) {
   $definition = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
   if (-not $definition) { throw "Missing tray function: $name" }

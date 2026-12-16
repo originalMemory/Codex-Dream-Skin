@@ -37,7 +37,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\install-
 - `Codex Dream Skin - Tray`：打开系统托盘主题控制。
 - `Codex Dream Skin - Restore`：恢复官方外观并关闭已保存的 CDP 会话。
 
-双击托盘图标，在主题工作台打开 **设置 → 自动换图**。通过“打开图片文件夹”放入至少两张 PNG、JPEG 或 WebP 图片，勾选自动换图，设置间隔并保存。默认 60 秒，最短 10 秒。托盘运行时按文件名循环换图，工作台和托盘共用同一份设置。
+双击托盘图标可启动 Codex 或重新应用皮肤，并验证注入结果。右键托盘图标，选择 **主题工作台 → 设置 → 自动换图**。通过“打开图片文件夹”放入至少两张 PNG、JPEG 或 WebP 图片，勾选自动换图，设置间隔并保存。默认 60 秒，最短 10 秒。托盘运行时按文件名循环换图，工作台和托盘共用同一份设置。
 
 源码安装命令与日常快捷方式都使用 `RemoteSigned`，不会绕过系统或企业组策略。安装器会先校验运行时副本的 SHA-256，再仅对 `%LOCALAPPDATA%\CodexDreamSkin\engine` 中受管的 PowerShell 副本清除下载区标记。
 
