@@ -10,7 +10,7 @@ IMAGE=""
 THEME_NAME=""
 FROM_LIBRARY=""
 APPLY_NOW="true"
-SAVE_THEME="true"
+mode="custom"
 QUIET="false"
 ALLOW_START="true"
 APPEARANCE="auto"
@@ -33,7 +33,7 @@ while [ "$#" -gt 0 ]; do
     --focus-x) FOCUS_X="${2:-}"; shift 2 ;;
     --focus-y) FOCUS_Y="${2:-}"; shift 2 ;;
     --no-apply) APPLY_NOW="false"; shift ;;
-    --transient) SAVE_THEME="false"; shift ;;
+    --rotation) mode="rotation"; shift ;;
     --quiet) QUIET="true"; shift ;;
     --no-start) ALLOW_START="false"; shift ;;
     --operation-token) OPERATION_TOKEN="${2:-}"; shift 2 ;;
@@ -52,9 +52,21 @@ if [ "$OPERATION_STATE_OWNER" = "caller" ]; then
   operation_token_is_valid "$OPERATION_TOKEN" || fail "Caller-managed operation requires a valid token."
 fi
 
-ensure_state_root
 IMAGES_DIR="$STATE_ROOT/images"
 THEMES_ROOT="$STATE_ROOT/themes"
+if [ "$mode" = "rotation" ]; then
+  [ -n "$FROM_LIBRARY" ] || fail "Rotation requires a library image."
+  [ ! -L "$STATE_ROOT" ] && [ ! -L "$THEMES_ROOT" ] && [ ! -L "$THEME_DIR" ] || fail "Unsafe rotation path."
+  # A private external image library is a read-only source, never a publication target.
+  if [ -L "$IMAGES_DIR" ]; then
+    IMAGES_DIR="$(cd "$IMAGES_DIR" && pwd -P)"
+    home_real="$(cd "$HOME" && pwd -P)"
+    [[ "$IMAGES_DIR" = "$home_real/"* && -O "$IMAGES_DIR" ]] || fail "Untrusted image library."
+    permissions="$(/usr/bin/stat -f '%Lp' "$IMAGES_DIR")"
+    (( (8#$permissions & 022) == 0 )) || fail "Image library must not be writable by other users."
+  fi
+fi
+ensure_state_root
 /bin/mkdir -p "$IMAGES_DIR" "$THEMES_ROOT" "$THEME_DIR"
 
 if [ -n "$FROM_LIBRARY" ]; then
@@ -83,12 +95,25 @@ if [ -z "$THEME_NAME" ]; then
 fi
 [ -n "$THEME_NAME" ] || THEME_NAME="$(dreamskin_text default_theme_name)"
 
-theme_id="img-$(/bin/date '+%Y%m%d%H%M%S')-$$"
-lib_dir="$THEMES_ROOT/$theme_id"
 output_dir="$THEME_DIR"
-if [ "$APPLY_NOW" != "true" ]; then
-  output_dir="$lib_dir"
-  /bin/mkdir -p "$output_dir"
+if [ "$mode" = "rotation" ]; then
+  . "$SCRIPT_DIR/theme-switch-lock-macos.sh"
+  [ ! -L "$IMAGE" ] || fail "Rotation image cannot be a symbolic link."
+  theme_id="wallpaper-rotation"
+  THEME_NAME="自动轮播"
+  lib_dir="$THEMES_ROOT/$theme_id"
+  [ ! -L "$lib_dir" ] || fail "Rotation theme cannot be a symbolic link."
+  acquire_theme_switch_lock "$(new_operation_token)"
+  rotation_stage=""
+  trap '[ -z "$rotation_stage" ] || /bin/rm -rf "$rotation_stage"; release_theme_switch_lock' EXIT
+  rotation_stage="$(/usr/bin/mktemp -d "$STATE_ROOT/.rotation-theme.XXXXXX")"
+  output_dir="$rotation_stage"
+else
+  lib_dir="$THEMES_ROOT/img-$(/bin/date '+%Y%m%d%H%M%S')-$$"
+  if [ "$APPLY_NOW" != "true" ]; then
+    output_dir="$lib_dir"
+    /bin/mkdir -p "$output_dir"
+  fi
 fi
 
 progress() {
@@ -110,8 +135,7 @@ ensure_node_runtime
 image_name="background.jpg"
 temporary="$output_dir/.background.$$.tmp.jpg"
 prepared="$output_dir/$image_name"
-cleanup_temporary() { /bin/rm -f "$temporary"; }
-trap cleanup_temporary EXIT
+if [ "$mode" = "custom" ]; then trap '/bin/rm -f "$temporary"' EXIT; fi
 
 # Prefer copying already-JPEG; sips only when needed (large PNG conversion is the slow part)
 ext="$(printf '%s' "$IMAGE" | /usr/bin/tr '[:upper:]' '[:lower:]')"
@@ -129,38 +153,59 @@ esac
 PREPARED_BYTES="$(/usr/bin/stat -f '%z' "$temporary")"
 [ "$PREPARED_BYTES" -le 10485760 ] || fail "Prepared image larger than 10 MB."
 /bin/chmod 600 "$temporary"
-/bin/mv -f "$temporary" "$prepared"
-
-theme_args=(
-  custom
-  --output-dir "$output_dir"
-  --image "$image_name"
-  --name "$THEME_NAME"
-  --tagline "Make something wonderful."
-  --quote "MAKE SOMETHING WONDERFUL"
-  --appearance "$APPEARANCE"
-  --safe-area "$SAFE_AREA"
-  --task-mode "$TASK_MODE"
-)
-[ -n "$FOCUS_X" ] && theme_args+=(--focus-x "$FOCUS_X")
-[ -n "$FOCUS_Y" ] && theme_args+=(--focus-y "$FOCUS_Y")
-"$NODE" "$SCRIPT_DIR/write-theme.mjs" "${theme_args[@]}" >/dev/null
-/usr/bin/find "$output_dir" -maxdepth 1 -type f -name 'background.*' ! -name "$image_name" -delete
-trap - EXIT
-
-if [ "$SAVE_THEME" = "true" ] && [ "$APPLY_NOW" = "true" ]; then
-  /bin/mkdir -p "$lib_dir"
-  /bin/cp -f "$THEME_DIR/$image_name" "$THEME_DIR/theme.json" "$lib_dir/"
+if [ "$mode" = "rotation" ] && [ -d "$lib_dir" ]; then
+  "$NODE" "$SCRIPT_DIR/stage-theme.mjs" "$lib_dir" "$rotation_stage" >/dev/null
+  "$NODE" -e '
+    const theme = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+    if (theme.id !== "wallpaper-rotation" || theme.image !== "background.jpg" || theme.brandSubtitle !== "WALLPAPER ROTATION") {
+      throw new Error("The rotation theme directory belongs to another theme.");
+    }
+  ' "$rotation_stage/theme.json"
 fi
-if [ "$SAVE_THEME" = "true" ]; then
+/bin/mv -f "$temporary" "$prepared"
+if [ "$mode" = "custom" ] || [ ! -d "$lib_dir" ]; then
+  theme_args=(
+    "$mode"
+    --output-dir "$output_dir"
+    --image "$image_name"
+    --name "$THEME_NAME"
+    --tagline "Make something wonderful."
+    --quote "MAKE SOMETHING WONDERFUL"
+    --appearance "$APPEARANCE"
+    --safe-area "$SAFE_AREA"
+    --task-mode "$TASK_MODE"
+  )
+  [ -n "$FOCUS_X" ] && theme_args+=(--focus-x "$FOCUS_X")
+  [ -n "$FOCUS_Y" ] && theme_args+=(--focus-y "$FOCUS_Y")
+  "$NODE" "$SCRIPT_DIR/write-theme.mjs" "${theme_args[@]}" >/dev/null
+fi
+
+if [ "$mode" = "rotation" ]; then
+  "$NODE" "$INJECTOR" --check-payload --theme-dir "$rotation_stage" >/dev/null
+  if [ -d "$lib_dir" ]; then
+    /bin/mv -f "$prepared" "$lib_dir/$image_name"
+  else
+    /bin/mv "$rotation_stage" "$lib_dir"
+  fi
+  if [ "$APPLY_NOW" = "true" ]; then
+    "$SCRIPT_DIR/switch-theme-macos.sh" --id "$theme_id" --lock-token "$THEME_SWITCH_LOCK_TOKEN" --no-apply --quiet
+  fi
+else
+  /usr/bin/find "$output_dir" -maxdepth 1 -type f -name 'background.*' ! -name "$image_name" -delete
+  if [ "$APPLY_NOW" = "true" ]; then
+    /bin/mkdir -p "$lib_dir"
+    /bin/cp -f "$THEME_DIR/$image_name" "$THEME_DIR/theme.json" "$lib_dir/"
+  fi
   /bin/chmod 600 "$lib_dir/"* 2>/dev/null || true
 fi
 
-dest_lib_img="$IMAGES_DIR/$(/usr/bin/basename "$IMAGE")"
-src_dir="$(cd "$(dirname "$IMAGE")" && pwd -P)"
-img_dir="$(cd "$IMAGES_DIR" && pwd -P)"
-if [ "$src_dir/$(/usr/bin/basename "$IMAGE")" != "$img_dir/$(/usr/bin/basename "$IMAGE")" ]; then
-  /bin/cp -f "$IMAGE" "$dest_lib_img" 2>/dev/null || true
+if [ -z "$FROM_LIBRARY" ]; then
+  dest_lib_img="$IMAGES_DIR/$(/usr/bin/basename "$IMAGE")"
+  src_dir="$(cd "$(dirname "$IMAGE")" && pwd -P)"
+  img_dir="$(cd "$IMAGES_DIR" && pwd -P)"
+  if [ "$src_dir/$(/usr/bin/basename "$IMAGE")" != "$img_dir/$(/usr/bin/basename "$IMAGE")" ]; then
+    /bin/cp -f "$IMAGE" "$dest_lib_img" 2>/dev/null || true
+  fi
 fi
 
 if [ "$APPLY_NOW" != "true" ]; then

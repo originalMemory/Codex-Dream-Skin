@@ -96,8 +96,9 @@ if (mode === "reset-demo") {
   process.exit(0);
 }
 
-if (mode !== "custom") {
-  throw new Error("Usage: write-theme.mjs custom [options] | reset-demo --output-dir <dir>");
+const rotation = mode === "rotation";
+if (!rotation && mode !== "custom") {
+  throw new Error("Usage: write-theme.mjs custom|rotation [options] | reset-demo --output-dir <dir>");
 }
 
 const requestedImage = valueFor("image", "background.jpg");
@@ -151,9 +152,9 @@ if (hasValue("highlight")) explicitColors.highlight = validateHex(valueFor("high
 
 const custom = {
   schemaVersion: 1,
-  id: `custom-${Date.now()}`,
+  id: rotation ? "wallpaper-rotation" : `custom-${Date.now()}`,
   name: name || "我的 Codex Dream Skin",
-  brandSubtitle: "CODEX DREAM SKIN",
+  brandSubtitle: rotation ? "WALLPAPER ROTATION" : "CODEX DREAM SKIN",
   tagline: tagline || "把喜欢的画面变成可交互的 Codex 工作台。",
   projectPrefix: "选择项目 · ",
   projectLabel: "◉  选择项目",
@@ -170,6 +171,32 @@ const custom = {
 if (focusX !== null) custom.art.focusX = focusX;
 if (focusY !== null) custom.art.focusY = focusY;
 if (Object.keys(explicitColors).length) custom.colors = explicitColors;
+
+if (rotation) {
+  const { themePreferencesPath, validateThemePreferences, serializeThemePreferences } = await import("../assets/theme-preferences.mjs");
+  const file = themePreferencesPath("darwin");
+  let settings = { schemaVersion: 1, themes: {} };
+  const handle = await fs.open(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (handle) {
+    try {
+      const stat = await handle.stat();
+      if (!stat.isFile() || stat.size > 256 * 1024) throw new Error("Invalid theme preferences.");
+      const bytes = Buffer.alloc(stat.size + 1);
+      const { bytesRead } = await handle.read(bytes);
+      if (bytesRead !== stat.size) throw new Error("Theme preferences changed while reading.");
+      settings = validateThemePreferences(JSON.parse(bytes.toString("utf8", 0, bytesRead)));
+    } finally {
+      await handle.close();
+    }
+  }
+  if (!Object.hasOwn(settings.themes, custom.id)) {
+    settings.themes[custom.id] = { transparency: 50 };
+    await atomicWrite(file, serializeThemePreferences(settings));
+  }
+  await atomicWrite(path.join(outputDir, "theme.css"), '[data-ds-part="root"] { background-color: var(--ds-theme-color-background); }\n');
+}
 
 await atomicWrite(themePath, `${JSON.stringify(custom, null, 2)}\n`);
 console.log(`Saved custom theme “${custom.name}”.`);

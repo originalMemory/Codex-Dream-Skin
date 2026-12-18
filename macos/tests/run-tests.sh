@@ -399,12 +399,19 @@ fi
 [ "$(/usr/bin/head -n1 "$ROTATE_STATE/rotation/current-image")" = 'a.png' ]
 [ "$(/usr/bin/plutil -extract status raw -o - "$ROTATE_STATE/operation-state.plist")" = 'success' ]
 [ "$(/usr/bin/plutil -extract presentation raw -o - "$ROTATE_STATE/operation-state.plist")" = 'errors-only' ]
-[ -f "$ROTATE_STATE/theme/theme.json" ]
-[ -z "$(/usr/bin/find "$ROTATE_STATE/themes" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]
+assert_rotation_theme() {
+  local saved="$ROTATE_STATE/themes/wallpaper-rotation"
+  [ "$(/usr/bin/find "$ROTATE_STATE/themes" -mindepth 1 -maxdepth 1 -type d -print)" = "$saved" ]
+  [ "$(/usr/bin/plutil -extract id raw -o - "$saved/theme.json")" = wallpaper-rotation ]
+  [ -s "$saved/theme.css" ]
+  /usr/bin/diff -qr "$saved" "$ROTATE_STATE/theme"
+}
+assert_rotation_theme
 /usr/bin/printf '0\n' > "$ROTATE_STATE/rotation/last-change"
 /usr/bin/env HOME="$ROTATE_HOME" NODE="$NODE" \
   "$ROOT/scripts/rotate-images-macos.sh" tick
 [ "$(/usr/bin/head -n1 "$ROTATE_STATE/rotation/current-image")" = 'b.png' ]
+assert_rotation_theme
 /bin/rm -f "$ROTATE_STATE/images/a.png" "$ROTATE_STATE/images/b.png"
 /usr/bin/printf 'still-not-an-image\n' > "$ROTATE_STATE/images/1-bad.jpg"
 /usr/bin/printf '0\n' > "$ROTATE_STATE/rotation/last-change"
@@ -591,6 +598,7 @@ if [ "${CODEX_DREAM_SKIN_SKIP_SIGNED_RUNTIME_TESTS:-0}" = "1" ]; then
   printf 'SKIP: switch-theme integration requires an installed, signed Codex app.\n'
   SWITCH_RUNTIME_RESULT="skipped"
 else
+  "$NODE" --test "$ROOT/tests/rotation-theme.test.mjs"
   run_signed_runtime_switch_test
   SWITCH_RUNTIME_RESULT="passed"
 fi

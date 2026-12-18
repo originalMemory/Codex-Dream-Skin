@@ -118,9 +118,13 @@ upgrade, but they are not copied into newly downloaded public packages.
 Open **Settings → Wallpaper Rotation** in the theme workspace or use the menu-bar
 controls. Both share the same settings. Add at least two supported images to
 `~/Library/Application Support/CodexDreamSkinStudio/images/`. Rotation runs
-in filename order,
-defaults to 60 seconds, and allows a custom interval of at least 10 seconds.
-Pausing or restoring the skin stops rotation.
+in filename order every 60 seconds by default. You can set an interval of at
+least 10 seconds. Pausing or restoring the skin stops rotation.
+
+The first rotation creates one saved theme named **自动轮播** with 50% global
+transparency. Open that theme in the library and choose **Customize → Opacity**
+to change it. Each rotation replaces only the wallpaper, keeping your colors,
+transparency, blur, image positioning, appearance profiles and part styles.
 
 To contribute a preset, see [`presets/README.md`](./presets/README.md).
 

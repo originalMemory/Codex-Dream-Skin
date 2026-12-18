@@ -11,6 +11,7 @@ SNAPSHOT_DIR=""
 EXPECTED_CONTENT_FINGERPRINT=""
 LOCK_TOKEN=""
 APPLY_NOW="true"
+QUIET="false"
 OPERATION_TOKEN=""
 stage=""
 
@@ -32,6 +33,7 @@ while [ "$#" -gt 0 ]; do
     --snapshot-dir) SNAPSHOT_DIR="${2:-}"; shift 2 ;;
     --expect-fingerprint) EXPECTED_CONTENT_FINGERPRINT="${2:-}"; shift 2 ;;
     --lock-token) LOCK_TOKEN="${2:-}"; shift 2 ;;
+    --quiet) QUIET="true"; shift ;;
     --no-apply) APPLY_NOW="false"; shift ;;
     *) fail "Unknown argument: $1" ;;
   esac
@@ -102,7 +104,7 @@ fi
 
 progress() {
   printf '%s\n' "$*" >&2
-  notify_user "$*"
+  [ "$QUIET" = "true" ] || notify_user "$*"
 }
 
 progress "$(dreamskin_text validating_theme_content)"

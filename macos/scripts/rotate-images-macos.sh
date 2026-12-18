@@ -160,7 +160,7 @@ tick_rotation() {
     fi
     candidate_status="0"
     if "$SCRIPT_DIR/load-image-theme-macos.sh" --from-library "$candidate" \
-      --transient --quiet --no-start \
+      --rotation --quiet --no-start \
       --operation-token "$operation_token" \
       --operation-presentation none \
       --operation-state-owner caller >/dev/null 2>&1; then
